@@ -1569,14 +1569,18 @@ movdqu  %%T_key, [%%GDATA_KEY+16*j]				; encrypt with last (14th) key round (12 
 	mov	[%%GDATA_CTX + PBlockLen], r10		; ctx_data.partial_block_length = 0
 	movdqu	[%%GDATA_CTX + PBlockEncKey], xmm2	; ctx_data.partial_block_enc_key = 0
 	mov	r10, %%IV
-        movdqa  xmm2, [rel ONEf]                        ; read 12 IV bytes and pad with 0x00000001
-        pinsrq  xmm2, [r10], 0
-        pinsrd  xmm2, [r10+8], 2
-	movdqu	[%%GDATA_CTX + OrigIV], xmm2		; ctx_data.orig_IV = iv
-
-	pshufb xmm2, [SHUF_MASK]
-
-	movdqu	[%%GDATA_CTX + CurCount], xmm2		; ctx_data.current_counter = iv
+	; 16-byte IV: J0 = GHASH(IV || 0^64 || [128]_64)
+	movdqu	xmm2, [r10]
+	pshufb	xmm2, [SHUF_MASK]
+	GHASH_MUL xmm2, %%SUBHASH, xmm0, xmm3, xmm4, xmm5, xmm6
+	mov	r10, 128				; len(IV) in bits = 16 * 8
+	movq	xmm0, r10				; [0 || 128] in byte-reflected order
+	pxor	xmm2, xmm0
+	GHASH_MUL xmm2, %%SUBHASH, xmm0, xmm3, xmm4, xmm5, xmm6
+	movdqu	[%%GDATA_CTX + CurCount], xmm2		; ctx_data.current_counter = J0 (LE)
+	movdqa	xmm0, xmm2
+	pshufb	xmm0, [SHUF_MASK]
+	movdqu	[%%GDATA_CTX + OrigIV], xmm0		; ctx_data.orig_IV = J0 (BE)
 %endmacro
 
 

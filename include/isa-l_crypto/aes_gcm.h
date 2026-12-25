@@ -118,9 +118,9 @@ extern "C" {
 /* Authenticated Tag Length in bytes. Valid values are 16 (most likely), 12 or 8. */
 #define ISAL_GCM_MAX_TAG_LEN (16)
 //
-// IV data is limited to 12 bytes.
+// IV data is limited to 16 bytes.
 //
-#define ISAL_GCM_IV_LEN (12)
+#define ISAL_GCM_IV_LEN (16)
 
 // Key lengths of 128 and 256 supported
 #define ISAL_GCM_128_KEY_LEN (16)

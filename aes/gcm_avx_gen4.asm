@@ -2530,14 +2530,17 @@ vmovdqu  %%T_key, [%%GDATA_KEY+16*j]
         mov     [%%GDATA_CTX + PBlockLen], r10              ; ctx_data.partial_block_length = 0
         vmovdqu [%%GDATA_CTX + PBlockEncKey], xmm2          ; ctx_data.partial_block_enc_key = 0
         mov     r10, %%IV
-        vmovdqa xmm2, [rel ONEf]                            ; read 12 IV bytes and pad with 0x00000001
-        vpinsrq xmm2, [r10], 0
-        vpinsrd xmm2, [r10+8], 2
-        vmovdqu [%%GDATA_CTX + OrigIV], xmm2                ; ctx_data.orig_IV = iv
-
+        ; 16-byte IV: J0 = GHASH(IV || 0^64 || [128]_64)
+        vmovdqu xmm2, [r10]
         vpshufb xmm2, [SHUF_MASK]
-
-        vmovdqu [%%GDATA_CTX + CurCount], xmm2              ; ctx_data.current_counter = iv
+        GHASH_MUL xmm2, %%SUBHASH, xmm0, xmm3, xmm4, xmm5, xmm6
+        mov     r10, 128                                    ; len(IV) in bits = 16 * 8
+        vmovq   xmm0, r10                                   ; [0 || 128] in byte-reflected order
+        vpxor   xmm2, xmm0
+        GHASH_MUL xmm2, %%SUBHASH, xmm0, xmm3, xmm4, xmm5, xmm6
+        vmovdqu [%%GDATA_CTX + CurCount], xmm2              ; ctx_data.current_counter = J0 (LE)
+        vpshufb xmm0, xmm2, [SHUF_MASK]
+        vmovdqu [%%GDATA_CTX + OrigIV], xmm0                ; ctx_data.orig_IV = J0 (BE)
 %endmacro
 
 %macro  GCM_ENC_DEC_SMALL   12
