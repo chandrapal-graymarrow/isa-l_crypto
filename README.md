@@ -147,7 +147,7 @@ Note: the acvp-app requires libacvp 2.0+ to be built.
 |---------------------+-----------+----------------------------------------------------------|
 | AES-GCM             | SP800-38D | Key size: 128, 256                                       |
 |                     |           | Direction: encrypt and decrypt                           |
-|                     |           | ivLen: 96                                                |
+|                     |           | ivLen: 256                                               |
 |                     |           | tagLen: 64, 96, 128                                      |
 |                     |           | payloadLen: [min = 0, max = 65536, increment = 8]        |
 |                     |           | aadLen: 128, 256                                         |
